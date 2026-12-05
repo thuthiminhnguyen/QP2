@@ -1,8 +1,12 @@
-\begin{thebibliography}{4}
+\begin{thebibliography}{7}
 \expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
 \expandafter\ifx\csname url\endcsname\relax
   \def\url#1{\texttt{#1}}\fi
 \expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL: }\fi
+
+\bibitem[{Andrieu and Thoms(2008)}]{andrieu2008tutorial}
+Andrieu, C. and Thoms, J. (2008) A tutorial on adaptive mcmc.
+\newblock \textit{Statistics and computing}, \textbf{18}, 343--373.
 
 \bibitem[{Buchner(2023)}]{10.1214/23-SS144}
 Buchner, J. (2023) {Nested sampling methods}.
@@ -12,6 +16,10 @@ Buchner, J. (2023) {Nested sampling methods}.
 Del~Moral, P., Doucet, A. and Jasra, A. (2006) Sequential monte carlo samplers.
 \newblock \textit{Journal of the Royal Statistical Society Series B: Statistical Methodology}, \textbf{68}, 411--436.
 
+\bibitem[{Guan and Krone(2007)}]{guan2007smallworld}
+Guan, Y. and Krone, S.~M. (2007) {Small-world MCMC and convergence to multi-modal distributions: From slow mixing to fast mixing}.
+\newblock \textit{The Annals of Applied Probability}, \textbf{17}, 284 -- 304.
+
 \bibitem[{Salomone et~al.(2025)Salomone, South, Drovandi, Kroese and Johansen}]{10.1093/jrsssb/qkaf015}
 Salomone, R., South, L.~F., Drovandi, C., Kroese, D.~P. and Johansen, A.~M. (2025) Unbiased and consistent nested sampling via sequential monte carlo.
 \newblock \textit{Journal of the Royal Statistical Society Series B: Statistical Methodology}, \textbf{87}, 1221--1238.
@@ -19,5 +27,9 @@ Salomone, R., South, L.~F., Drovandi, C., Kroese, D.~P. and Johansen, A.~M. (202
 \bibitem[{Skilling(2006)}]{10.1214/06-BA127}
 Skilling, J. (2006) {Nested sampling for general Bayesian computation}.
 \newblock \textit{Bayesian Analysis}, \textbf{1}, 833 -- 859.
+
+\bibitem[{Syed et~al.(2026)Syed, Bouchard-Côté, Chern and Doucet}]{10.1093/jrsssb/qkag082}
+Syed, S., Bouchard-Côté, A., Chern, K. and Doucet, A. (2026) Optimized annealed sequential monte carlo samplers.
+\newblock \textit{Journal of the Royal Statistical Society Series B: Statistical Methodology}, qkag082.
 
 \end{thebibliography}
