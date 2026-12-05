@@ -13,3 +13,7 @@
 *.nav
 *.snm
 *.vrb
+*.bib
+*.bst
+*.sty
+*.tex
