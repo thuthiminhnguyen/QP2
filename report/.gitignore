@@ -1,0 +1,7 @@
+# Ignore everything
+*
+!*/
+
+# Keep PDF files and this .gitignore file
+!*.pdf
+!.gitignore
