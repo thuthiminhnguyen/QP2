@@ -1,7 +1,15 @@
-# Ignore everything
-*
-!*/
-
-# Keep PDF files and this .gitignore file
-!*.pdf
-!.gitignore
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
