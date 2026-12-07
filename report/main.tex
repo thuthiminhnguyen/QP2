@@ -47,7 +47,7 @@
 % Limitations of previous work
 % The solution technique 
 
-In Bayesian inference and model comparison, a central computational task is to characterize a posterior distribution over a parameter vector $\mathbf{x} \in E \subseteq \mathbb{R}^d$ while simultaneously evaluating its normalizing constant (or marginal likelihood). Specifically, given a prior density $\eta$ and a non-negative likelihood function $\mathcal{L}: E \to \mathbb{R}_{\geq 0}$, the posterior density is
+In Bayesian inference, a central computational task is to characterize a posterior distribution over a parameter vector $\mathbf{x} \in E \subseteq \mathbb{R}^d$ while simultaneously evaluating its normalizing constant. Specifically, given a prior density $\eta$ and a non-negative likelihood function $\mathcal{L}: E \to \mathbb{R}_+$, the posterior density is given by
 \begin{equation}\label{eq:post_full}
     \pi(\mathbf{x}) = \frac{\gamma(\mathbf{x})}{Z} = \frac{\mathcal{L}(\mathbf{x})\eta(\mathbf{x})}{Z},
 \end{equation}
@@ -59,17 +59,19 @@ is the normalizing constant.
 
 Markov Chain Monte Carlo (MCMC) is widely used to sample from $\pi$ by simulating an ergodic Markov chain with invariant density $\pi$ and forming empirical estimates after a burn-in phase. However, MCMC can struggle to explore complex or multimodal posteriors and does not directly estimate $Z$, which has motivated population-based methods such as Nested Sampling (NS) and Sequential Monte Carlo (SMC).
 
-Introduced by \cite{10.1214/06-BA127}, NS estimates $Z$ by maintaining an ensemble of points and generating replacements from progressively constrained versions of the prior. A major limitation of classical NS is its reliance on generating exact, independent samples from these constrained distributions at each iteration---an assumption violated in practice when MCMC is used, leaving NS without full convergence guarantees under dependent draws.
+Introduced by \cite{10.1214/06-BA127}, NS estimates $Z$ by maintaining an ensemble of points and generating replacements from progressively constrained versions of the prior. 
+A major limitation of classical NS is its reliance on generating exact, independent samples from these constrained distributions at each iteration, an assumption violated in practice when MCMC is used, leaving NS without full convergence guarantees under dependent draws.
 
-SMC samplers \citep{10.1111/j.1467-9868.2006.00553.x} evolve a population of particles through a sequence of distributions on $E$ via reweighting, resampling, and mutation. In the static setting, intermediate targets often bridge the prior $\eta$ and posterior $\pi$ via an inverse temperature schedule $0 = \delta_0 < \dots < \delta_T = 1$, $\pi_t(\mathbf{x}) \propto \eta(\mathbf{x})\mathcal{L}(\mathbf{x})^{\delta_t}$, though temperature annealing can struggle when probability mass shifts abruptly across phase transitions.
+SMC samplers \citep{10.1111/j.1467-9868.2006.00553.x} evolve a population of particles through a sequence of distributions on $E$ via reweighting, resampling, and mutation. 
+In the static setting, intermediate targets often bridge the prior $\eta$ and posterior $\pi$ via an inverse temperature schedule $0 = \delta_0 < \dots < \delta_T = 1$, $\pi_t(\mathbf{x}) \propto \eta(\mathbf{x})\mathcal{L}(\mathbf{x})^{\delta_t}$, though temperature annealing can struggle when probability mass shifts abruptly across phase transitions.
 
-To address these gaps, \cite{10.1093/jrsssb/qkaf015} propose Nested Sampling via SMC (NS-SMC) and Adaptive NS-SMC (ANS-SMC). 
-Unlike classical Nested Sampling, which relies on independent draws from constrained distributions at each iteration, \cite{10.1093/jrsssb/qkaf015} derive NS-SMC and ANS-SMC within a Sequential Monte Carlo framework. 
-This formulation accommodates correlated MCMC mutation steps while establishing formal consistency for both algorithms and an unbiased marginal-likelihood estimator for NS-SMC.
-Throughout this report, we focus on the spike-and-slab phase-transition experiment.
-In particular, \cite{10.1093/jrsssb/qkaf015} consider the estimation of $Z$ for $\mathcal{L}(\mathbf{x})=a_1\phi_{\sigma_1}(\mathbf{x})+a_2\phi_{\sigma_2}(\mathbf{x})$, where $\eta(\cdot)$ is the probability density function of the uniform distribution on a unit ball ($\|\mathbf{x}\|\leq 1$) with $\mathbf{x}\in\mathbb{R}^{10}$. 
-Here, the first component has weight $a_1 = 0.1$ and $\sigma_1 = 0.1$ (the wide slab), and the second component has weight $a_2 = 0.9$ and $\sigma_2 = 0.01$, introducing the narrow spike.
-Figure~\ref{fig:four_panel_comparison} show the log likelihood and log posterior at diffrent scales in 2-dimension.
+To address these gaps, \cite{10.1093/jrsssb/qkaf015} propose Nested Sampling via SMC (NS-SMC) and Adaptive NS-SMC (ANS-SMC).
+Unlike classical NS, which relies on independent draws from constrained distributions at each iteration, this formulation accommodates correlated MCMC mutation steps while establishing formal consistency for both algorithms and an unbiased marginal-likelihood estimator for NS-SMC.
+Throughout this report, we focus on the spike-and-slab phase-transition experiment from \cite{10.1093/jrsssb/qkaf015}, which estimates $Z$ for $\mathcal{L}(\mathbf{x}) = a_1\phi_{\sigma_1}(\mathbf{x}) + a_2\phi_{\sigma_2}(\mathbf{x})$ with $\mathbf{x} \in \mathbb{R}^{10}$ and a uniform prior density $\eta(\cdot)$ on the unit ball ($\|\mathbf{x}\| \le 1$).
+Here, the first component has weight $a_1 = 0.1$ and $\sigma_1 = 0.1$ (the wide slab), while the second component has weight $a_2 = 0.9$ and $\sigma_2 = 0.01$, creating the narrow spike.
+Figure~\ref{fig:four_panel_comparison} displays four contour panels of the log-likelihood and log-posterior surfaces at global and zoomed-in scales in two dimensions.
+In the zoomed-in panels (b) and (d), which lie inside the unit ball, the likelihood and posterior contour shapes match because of the uniform ball prior.
+
 \begin{figure}[H]
     \centering
     
@@ -116,7 +118,7 @@ Figure~\ref{fig:four_panel_comparison} show the log likelihood and log posterior
 Both algorithms propagate a population of $N$ particles to approximate the posterior $\pi$ and normalizing constant $Z$, but they construct their intermediate target sequences differently: ATA-SMC bridges the prior $\eta$ and posterior $\pi$ through likelihood tempering, whereas ANS-SMC partitions the state space via likelihood thresholds.
 
 \subsubsection*{ATA-SMC}
-ATA-SMC instead introduces a sequence of tempered intermediate distributions governed by inverse temperatures $0 = \delta_0 < \delta_1 < \dots < \delta_T = 1$ \citep{10.1111/j.1467-9868.2006.00553.x}:
+ATA-SMC introduces a sequence of tempered intermediate distributions governed by inverse temperatures $0 = \delta_0 < \delta_1 < \dots < \delta_T = 1$ \citep{10.1111/j.1467-9868.2006.00553.x}:
 \begin{equation}
     \pi_t(\mathbf{x}) \propto \eta(\mathbf{x})\mathcal{L}(\mathbf{x})^{\delta_t},
 \end{equation}
@@ -135,7 +137,7 @@ Specifically, $\delta_t$ is found (e.g., via bisection in \cite{10.1093/jrsssb/q
 where $\mathrm{ESS}_{\mathrm{target}}=0.999N$ in  \cite{10.1093/jrsssb/qkaf015}, $W_{t-1}^{(k)}(\delta)$ are the normalized incremental weights evaluated on $\{\mathbf{X}_{t-1}^{(k)}\}_{k=1}^N$ for candidate temperature $\delta$.
 
 \subsubsection*{ANS-SMC}
-ANS-SMC considers a sequence of likelihood-constrained posteriors over nested shells defined by thresholds $l_0 = -\infty < l_1 < \dots < l_T < l_{T+1} = \infty$:
+ANS-SMC instead considers a sequence of likelihood-constrained posteriors over nested shells defined by thresholds $l_0 = -\infty < l_1 < \dots < l_T < l_{T+1} = \infty$:
 \begin{equation}
     \pi_t(\mathbf{x}) = \frac{\eta(\mathbf{x})\mathcal{L}(\mathbf{x})\mathbb{I}\{l_t < \mathcal{L}(\mathbf{x}) \le l_{t+1}\}}{\int_E \eta(\mathbf{x}')\mathcal{L}(\mathbf{x}')\mathbb{I}\{l_t < \mathcal{L}(\mathbf{x}') \le l_{t+1}\}\,\mathrm{d}\mathbf{x}'}, \qquad t = 0,\dots,T,
 \end{equation}
@@ -147,16 +149,16 @@ At step $t$, given particles $\{\mathbf{X}_t^{(i)}\}_{i=1}^N$ and tie-breaking u
     l_t = \inf\left\{ l \in \mathbb{R} : \frac{1}{N}\sum_{i=1}^N \mathbb{I}\bigl\{\mathcal{L}(\mathbf{X}_t^{(i)}) > l\bigr\} \le \alpha \right\},
 \end{equation}
 or equivalently $l_t = \mathcal{L}(\mathbf{X}_{t,(\lfloor N(1-\alpha)\rfloor)})$, where $\mathbf{X}_{t,(k)}$ is the $k$-th order statistic sorted on $(\mathcal{L}(\mathbf{X}_t^{(i)}), U_t^{(i)})_{i=1}^N$ via Eq.~(20) of \cite{10.1093/jrsssb/qkaf015}. 
-Unlike ATA-SMC, which adapts inverse temperatures $\delta_t$ via bisection to hit a target Effective Sample Size (ESS), ANS-SMC selects $l_t$ directly from likelihood quantiles.
+Unlike ATA-SMC, which adapts inverse temperatures $\delta_t$ via bisection to hit $\mathrm{ESS}_{\mathrm{target}}$, ANS-SMC selects $l_t$ directly from likelihood quantiles.
 
-Filtering particles above $l_t$ assigns binary unnormalized weights $w_t^{(i)} = \mathbb{I}\{\mathcal{L}(\mathbf{X}_t^{(i)}) > l_t\}$ to equally weighted particles, yielding the normalizing-constant increment
+Filtering particles above $l_t$ assigns binary unnormalized weights $w_t^{(i)} = \mathbb{I}\{\mathcal{L}(\mathbf{X}_t^{(i)}) > l_t\}$ to equally weighted particles, retaining approximately $\lfloor N\alpha \rfloor$ survivors and yielding the normalizing-constant contribution for shell $t$:
 \begin{equation}
-    \Delta\widehat{Z}_t^{\mathrm{ANS\text{-}SMC}} = \frac{1}{N}\sum_{k=1}^{\lfloor N(1-\alpha)\rfloor} \alpha^{t-1}\mathcal{L}\!\left(\mathbf{X}_{t,(k)}\right),
+    \widehat{Z}_t^{\mathrm{ANS\text{-}SMC}} = \frac{1}{N}\sum_{k=1}^{\lfloor N(1-\alpha)\rfloor} \alpha^{t-1}\mathcal{L}\!\left(\mathbf{X}_{t,(k)}\right),
 \end{equation}
-and retaining approximately $\lfloor N\alpha \rfloor$ survivors. 
-The running normalizing-constant estimate at step $t$ is then updated additively via
+where $\alpha^{t-1}$ accounts for the remaining prior-volume factor entering that step.
+The normalizing-constant estimate is then given by 
 \begin{equation}
-    \widehat{Z}_t^{\mathrm{ANS\text{-}SMC}} = \widehat{Z}_{t-1}^{\mathrm{ANS\text{-}SMC}} + \Delta\widehat{Z}_t^{\mathrm{ANS\text{-}SMC}}.
+    \widehat{Z}^{\mathrm{ANS\text{-}SMC}} = \sum_{t=0}^T\widehat{Z}_t^{\mathrm{ANS\text{-}SMC}}.
 \end{equation}
 Furthermore, by construction, $\mathrm{ESS}_t \approx N\alpha$ is automatically obtained without requiring numerical root-finding.
 \begin{proof}
@@ -173,7 +175,7 @@ Furthermore, by construction, $\mathrm{ESS}_t \approx N\alpha$ is automatically 
 \end{proof}
 
 \noindent Automating threshold selection via $\alpha$ in ANS-SMC and temperature increments $\Delta\delta_t = \delta_t - \delta_{t-1}$ via a target ESS in ATA-SMC avoids manually fixing a schedule in advance while updating all $N$ particles through resampling and MCMC mutation. 
-This distinction is central to our study because additive likelihood-shell accumulation in ANS-SMC behaves differently from multiplicative temperature reweighting in ATA-SMC---especially when probability mass shifts abruptly across a narrow spike in the spike-and-slab experiment.
+This distinction is central to our study because additive likelihood-shell accumulation in ANS-SMC behaves differently from multiplicative temperature reweighting in ATA-SMC, especially when probability mass shifts abruptly across a narrow spike in the spike-and-slab experiment.
 
 \subsection{Discussion about the adaptation parameters $\alpha$ in ANS-SMC}
 In ANS-SMC, the adaptation parameter $\alpha \in (0,1)$ governs the target survival fraction at each iteration: the algorithm orders the $N$ particles and sets the next likelihood threshold so that roughly a fraction $\alpha$ of the population remains above the cutoff while the bottom $(1-\alpha)$ fraction is filtered out. 
@@ -186,31 +188,34 @@ Because different choices balance these effects differently, three main forms or
     Also, their experiment suggests that $((N-1)/N)^t$ can be preferable for lower MSE on $Z$ when most of the posterior mass lies in a small region of the prior's support.
     \item $\alpha = e^{-1}$: In standard NS, after $N$ steps, the volume is shrunk by $\left(\frac{N-1}{N}\right)^N \approx e^{-1}$. Since a single iteration of ANS-SMC performs $N$ particle mutations/sampling steps, Remark~4 recommends $\alpha = e^{-1}$ so one ANS-SMC iteration achieves roughly the same volume shrinkage per unit of sampling effort as $N$ steps of standard NS.
 \end{enumerate}
+These choices highlight a practical trade-off between threshold density, computational cost, and estimator accuracy or variance, which motivates our sensitivity discussion in Section~\ref{sec:limitations} and our empirical $\alpha$ sweep in Section~\ref{sec:low_d}.
 
 % Limitations of the paper
 \subsection{Critical Analysis and Limitations}\label{sec:limitations}
 \begin{itemize}
     \item Sensitivity to the adaptation parameter $\alpha$:
-    While choosing a larger $\alpha$ (closer to $1$) yields a denser sequence of thresholds and can refine the threshold schedule, the paper does not provide an explicit finite-sample variance characterization for the estimation of the log evidence across different values of $\alpha$.
-    Although Proposition~2 establishes asymptotic consistency for ANS-SMC, the default choice $\alpha = e^{-1}$ (Remark~4) is motivated by matching the volume shrinkage per unit of sampling effort to standard nested sampling rather than analyzing how the choice of $\alpha$ impacts the finite-sample variability or error accumulation of the threshold schedule.
+    Although Proposition~2 establishes asymptotic consistency for ANS-SMC, the paper does not analyze how $\alpha$ governs finite-sample variance or error accumulation along the threshold sequence. While a larger $\alpha$ (closer to $1$) produces denser thresholds, the default choice $\alpha = e^{-1}$ (Remark~4) is motivated by matching volume shrinkage per unit of sampling effort to standard nested sampling rather than minimizing finite-sample estimation variability across $\alpha$.
     \item Factors contributing to ATA-SMC's failure in the spike-and-slab experiment:
-    In the spike-and-slab experiment (Section~6.1 in \cite{10.1093/jrsssb/qkaf015}), temperature-based annealing faces a structural first-order phase transition where probability mass shifts abruptly between the slab and the narrow spike.
+    In the experiment (Section~6.1), temperature-based annealing faces a structural first-order phase transition where probability mass shifts abruptly between the slab and the narrow spike.
     Practical proposal settings further compound this difficulty: maintaining a high target ESS forces small temperature increments, while step sizes of $\{0.1, 0.025\}$ (exceeding the spike's scale) over a finite budget of $r = 10$ MCMC steps limit how readily particles enter or stay within the narrow spike, contributing to severe underestimation of the evidence alongside the phase-transition barrier itself.
     \item Finite MCMC budget on constrained level sets:
-    Although ANS-SMC removes the need to assume independent draws at each step as in classical nested sampling and terminates via its remaining-evidence stopping rule, mutation runs for only a finite number $r$ of steps within the likelihood-constrained set $\{\mathbf{x} : \mathcal{L}(\mathbf{x}) \ge L_t\}$, where $L_t$ is the adaptive likelihood threshold at iteration $t$.
+    Although ANS-SMC removes the need to assume independent draws at each step as in classical nested sampling and terminates via its remaining-evidence stopping rule, mutation runs for only a finite number $r$ of steps within the likelihood-constrained set $\{\mathbf{x} : \mathcal{L}(\mathbf{x}) \ge l_t\}$, where $l_t$ is the adaptive likelihood threshold at iteration $t$.
     On narrow, curved, or multimodal level sets, low acceptance causes proposals to be rejected, leaving particles at their current level until a valid proposal or tighter threshold is reached, limiting how well resampled clones diversify under a fixed $r$-step budget.
     \item The unbiasedness trade-off and two-pass cost: Although the framework establishes an unbiased estimator for NS-SMC (Proposition 1), ANS-SMC is inherently biased for finite $N$. Eliminating this bias via the recommended two-stage procedure (Remark 2) doubles the overall computational budget, which becomes especially expensive when using a dense schedule of likelihood thresholds.
     \item Weakened progression on likelihood plateaus: Similar to standard nested sampling, ANS-SMC and NS-SMC can face difficulties when the likelihood function has flat regions or plateaus, where a substantial region of parameter space corresponds to little or no change in likelihood and weakens threshold progression \citep{10.1214/23-SS144}.
 \end{itemize}
 
-These limitations motivate the structure of the remainder of this report. In Section~\ref{sec:algo-diag}, we examine how ANS-SMC and ATA-SMC behave empirically on the spike-and-slab problem, starting with detailed diagnostics at $d=10$ before exploring lower dimensions. 
-Section~\ref{sec:mini-project-1} derives a local barrier for a smoothed-indicator annealing schedule in ANS-SMC, inspired by \cite{10.1093/jrsssb/qkag082}, and validates it numerically. 
-Finally, Section~\ref{sec:mini-project-2} tests whether raising $\mathrm{ESS}/N$, adapting step sizes, or replacing random-walk MCMC with an exact rejection-sampling move step overcomes ATA-SMC's spike-and-slab failure.
+These limitations motivate the structure of the remainder of this report. 
+In Section~\ref{sec:algo-diag}, we examine how ANS-SMC and ATA-SMC behave empirically on the spike-and-slab problem, starting with detailed diagnostics at $d=10$ before exploring lower dimensions.
+Section~\ref{sec:mini-project-1} derives a local barrier for a smoothed-indicator annealing schedule, inspired by \cite{10.1093/jrsssb/qkag082}, and tests it numerically.
+Finally, Section~\ref{sec:mini-project-2} tests whether raising $\mathrm{ESS}/N$, using a smaller proposal step size, adapting the step size along the schedule, or replacing random-walk MCMC with an exact rejection-sampling move step overcomes ATA-SMC's spike-and-slab failure.
+All code for the analysis and mini-projects is available in the \href{https://github.com/thuthiminhnguyen/QP2}{QP2 repository}.
 
 % How to derive normalizing constant for other dimension
 \section{Algorithmic and Dimensionality Analysis}\label{sec:algo-diag}
-All code for analysis and mini-project are available \href{https://github.com/thuthiminhnguyen/QP2}{here}.
-\subsection{Initial Analysis: ATA-SMC vs. ANS-SMC}\label{sec:init-analysis}
+
+% All code for analysis and mini-project are available \href{https://github.com/thuthiminhnguyen/QP2}{here}.
+\subsection{Initial Analysis}\label{sec:init-analysis}
 In this section, we investigate how the log-evidence approximation evolves as the schedule progresses: likelihood thresholds in ANS-SMC and the inverse temperature in ATA-SMC.
 We follow the $10$-dimensional spike-and-slab setup of \cite{10.1093/jrsssb/qkaf015} (uniform prior on the unit ball and a Gaussian mixture likelihood with a narrow spike); however, to examine the algorithms in detail, we run a single simulation with $N = 10{,}000$ particles for both ATA-SMC and ANS-SMC.
 
@@ -219,9 +224,10 @@ Based on Figure~\ref{fig:ata-prop-spike}, the spike is discovered around $t \app
 Looking simultaneously at the step-to-step changes (Figure~\ref{fig:ata-change-delta-t}) and the running log-evidence (Figure~\ref{fig:ata-log-z}), $\Delta\delta_t$ becomes smaller after iteration $150$ while the log-evidence increases, but not fast enough to reach the target.
 There are two main factors that can explain this slow progression:
 \begin{enumerate}
-    \item Smaller $\Delta\delta_t$ to maintain high ESS: After iteration $150$, $\Delta\delta_t$ becomes smaller (Figure~\ref{fig:ata-change-delta-t}). Because the target ESS is set high ($\mathrm{ESS} = 0.999N$) to encourage exploring the full space, the algorithm takes more cautious temperature steps so particles with high likelihoods do not collapse the ESS.
+    \item Smaller $\Delta\delta_t$ to maintain high ESS: After iteration $150$, $\Delta\delta_t$ becomes smaller (Figure~\ref{fig:ata-change-delta-t}). 
+    Because the target ESS is set high ($\mathrm{ESS}_{\mathrm{target}} = 0.999N$) to encourage exploring the full space, the algorithm takes more cautious temperature steps so particles with high likelihoods do not collapse the ESS.
     \item Low particle proportion inside the spike: The proportion of particles within $1$, $2$, and $3$ standard deviations of the spike remains low (Figure~\ref{fig:ata-prop-spike}), showing that most particles are still in the slab region. 
-    This might be due to large proposal step sizes in the mutation step, which we will analyse further later.
+    This might be due to large proposal step sizes in the mutation step, which we will examine further later.
 \end{enumerate}
 Overall, because $\Delta\delta_t$ changes slowly to keep the ESS high, the fraction of particles inside the spike grows slowly as well, holding back the log-evidence growth. Weight degeneracy was also checked and no issue was found.
 
@@ -261,9 +267,9 @@ Overall, because $\Delta\delta_t$ changes slowly to keep the ESS high, the fract
 
 \paragraph{ANS-SMC diagnostics} 
 By slicing the likelihood and proposing particles above the current likelihood threshold $l_t$, the running log-evidence estimate in Figure~\ref{fig:ans-log-z} increases monotonically as $l_t$ rises. 
-Figure~\ref{fig:ans-prop-spike} shows that particles first enter the spike radius around iteration $t \approx 25$ and their proportion grows steadily thereafter as threshold-constrained proposals concentrate draws inside the spike. 
+Figure~\ref{fig:ans-prop-spike} shows that particles first enter the spike radius around iteration $t \approx 22$ and their proportion grows steadily thereafter as threshold-constrained proposals concentrate draws inside the spike. 
 Correspondingly, Figure~\ref{fig:ans-delta-lt} exhibits a sharp jump in $\Delta l_t$ upon reaching the spike, followed by a rise and subsequent decrease. 
-Prior to iteration $25$, particles traverse broader likelihood contours with small threshold increments. 
+Prior to iteration $22$, particles traverse broader likelihood contours with small threshold increments. 
 Crossing into the spike introduces a sudden shift in the remaining prior mass, producing a noticeable jump in $\Delta l_t$.
 
 \begin{figure}[H]
@@ -293,16 +299,16 @@ Crossing into the spike introduces a sudden shift in the remaining prior mass, p
 \end{figure}
 
 \paragraph{Acceptance rate comparison}
-Figure~\ref{fig:accept_rate} shows the proposal acceptance rates across iterations, broken down by whether proposed samples lie inside the spike radius (three standard deviations) or outside it (Figure~\ref{fig:ata_accept_rate} for ATA-SMC and Figure~\ref{fig:ans_accept_rate} for ANS-SMC).
+Figure~\ref{fig:accept_rate} shows the proposal acceptance rates across iterations, broken down by whether proposed samples lie inside the spike radius (within three standard deviations) or outside it.
 
-In \cite{10.1093/jrsssb/qkaf015}, the MCMC mutation step proposes a move along a randomly chosen coordinate axis using a normal proposal whose standard deviation is set to $0.1$ or $0.1/4 = 0.025$ with equal probability. 
+In \cite{10.1093/jrsssb/qkaf015}, the MCMC mutation step proposes a move along a randomly chosen coordinate axis using a normal proposal whose standard deviation is set to $0.1$ or $0.1/4 = 0.025$ with equal probability (Eq.~\eqref{eq:ata-mutation}). 
 Because both normal proposal standard deviations are greater than the standard deviation of the spike ($\sigma_{\text{spike}} = 0.01$), the acceptance rates of both algorithms decrease noticeably.
-In particular, for a symmetric coordinate-wise normal proposal ($q(\mathbf{x}_i|\mathbf{x}^*) = q(\mathbf{x}^* |\mathbf{x}_i)$), the acceptance probability for a proposal $\mathbf{x}^*$ from current state $\mathbf{x}_i$ is given by:
+In particular, for a symmetric coordinate-wise normal proposal ($q(\mathbf{x}_i\mid\mathbf{x}^*) = q(\mathbf{x}^* \mid\mathbf{x}_i)$), the acceptance probability for a proposal $\mathbf{x}^*$ from current state $\mathbf{x}_i$ is given by:
 \begin{itemize}
     \item ATA-SMC: At inverse temperature $\delta_{t+1}$, proposals are accepted with probability
     $$\alpha_{\text{ATA-SMC}}(\mathbf{x}_i, \mathbf{x}^*) = \min\left(1, \; \left(\frac{\mathcal{L}(\mathbf{x}^*)}{\mathcal{L}(\mathbf{x}_i)}\right)^{\delta_{t+1}} \frac{\eta(\mathbf{x}^*)}{\eta(\mathbf{x}_i)}\right).$$
     \item ANS-SMC: Proposals must remain within the likelihood threshold, giving acceptance probability
-    $$\alpha_{\text{ANS-SMC}}(\mathbf{x}_i, \mathbf{x}^*) = \min\left(1, \; \frac{\eta(\mathbf{x}^*)}{\eta(\mathbf{x}_i)}\mathbb{I}\{\mathcal{L}(\mathbf{x}^*) > L_t\}\right).$$
+    $$\alpha_{\text{ANS-SMC}}(\mathbf{x}_i, \mathbf{x}^*) = \min\left(1, \; \frac{\eta(\mathbf{x}^*)}{\eta(\mathbf{x}_i)}\mathbb{I}\{\mathcal{L}(\mathbf{x}^*) > l_t\}\right).$$
 \end{itemize}
 
 The drop is even more pronounced in ANS-SMC because proposals are not only more likely to jump into the slab region, but must also satisfy the likelihood-threshold condition. 
@@ -328,13 +334,12 @@ In addition, large normal proposal step sizes like these make it easy to miss th
   \label{fig:accept_rate}
 \end{figure}
 
-\subsection{Performance of ATA-SMC and ANS-SMC in Lower Parameter Dimensions}
+\subsection{Performance of ATA-SMC and ANS-SMC in Lower Dimensions}\label{sec:low_d}
 The diagnostics above focus on a single $10$-dimensional run with $N = 10{,}000$ particles, where the narrow spike occupies a tiny fraction of the unit ball and makes entering or staying inside the spike difficult for ATA-SMC. 
-To see how dimensionality shapes estimation accuracy across repeated runs, we next examine performance across lower dimensions $d \in \{2, 4, 6, 8, 10\}$ over $100$ simulations with $N=1{,}000$ (Table~\ref{tab:ata-z-summary-by-d}). 
+To see how dimensionality shapes estimation accuracy across repeated runs, we next examine performance across lower dimensions $d \in \{2, 4, 6, 8, 10\}$ over $100$ simulations with $N=1{,}000$. 
 Exact normalizing constants for even dimensions are computed using the formulation in Appendix~\ref{sec:exact_Z_low_d}.
-In Table~\ref{tab:ata-z-summary-by-d} ($\mathrm{ESS}/N = 0.99$), ATA-SMC gets close to the true evidence ($Z$) when $d=2$ and $d=4$, but gets much worse when $d$ increases to $6$, $8$, and $10$, where the estimates drop well below $Z$ because it is harder to reach and keep particles inside the narrow spike.
+Table~\ref{tab:ata-z-summary-by-d} shows that with $\mathrm{ESS}_{\mathrm{target}} = 0.99N$, ATA-SMC gets close to the true evidence ($Z$) when $d=2$ and $d=4$, but gets much worse when $d$ increases to $6$, $8$, and $10$, where the estimates drop well below $Z$ because it is harder to reach and keep particles inside the narrow spike.
 These results show that ATA-SMC struggles as the dimension increases, which is why we look closer at it in Section~\ref{sec:mini-project-2}.
-
 
 \begin{table}[H]
   \centering
@@ -347,11 +352,11 @@ These results show that ATA-SMC struggles as the dimension increases, which is w
     $\widehat{Z}_{\text{ATA-SMC}}\,(\mathrm{SE})$ & $0.320\,(0.003)$ & $0.205\,(0.008)$ & $0.110\,(0.021)$ & $0.041\,(0.012)$ & $0.063\,(0.024)$ \\
     \bottomrule
   \end{tabular}
-  \caption{Summary of true normalizing constant ($Z$) and mean estimated $\widehat{Z}_{\text{ATA-SMC}}$ with standard error ($\mathrm{SE}$) in parentheses across dimensions $d$ for $\mathrm{ESS}/N = 0.99$ over $100$ simulations with $N = 1{,}000$.}
+  \caption{Summary of true normalizing constant ($Z$) and mean estimated $\widehat{Z}_{\text{ATA-SMC}}$ with standard error ($\mathrm{SE}$) across dimensions $d$ for $\mathrm{ESS}_{\mathrm{target}} = 0.99N$ over $100$ simulations with $N = 1{,}000$.}
   \label{tab:ata-z-summary-by-d}
 \end{table}
 
-For ANS-SMC, Table~\ref{tab:ans-z-summary-by-alpha-d} summarizes the estimated normalizing constant $\widehat{Z}_{\text{ANS-SMC}}$ and standard error across dimensions $d \in \{2, 4, 6, 8, 10\}$ and adaptation parameters $\alpha \in \{e^{-1}, 0.5, 0.6, 0.7, 0.8, 0.9\}$. 
+For ANS-SMC, Table~\ref{tab:ans-z-summary-by-alpha-d} summarizes the estimated normalizing constant $\widehat{Z}_{\text{ANS-SMC}}$ and standard error across dimensions $d \in \{2, 4, 6, 8, 10\}$ and adaptation parameters $\alpha \in \{0.368, 0.5, 0.6, 0.7, 0.8, 0.9\}$, where $0.368\approx e^{-1}$. 
 Across all tested dimensions, ANS-SMC remains well-centered around the true normalizing constant $Z$. Increasing $\alpha$ creates a denser threshold schedule that reduces the standard error of the estimate and tends to yield greater precision.
 Furthermore, compared to Table~\ref{tab:ata-z-summary-by-d}, ANS-SMC achieves equivalent or better approximation than ATA-SMC for other values of $d$ except $d=2$.
 
@@ -373,22 +378,24 @@ Furthermore, compared to Table~\ref{tab:ata-z-summary-by-d}, ANS-SMC achieves eq
       & $0.900$  & \textcolor{red}{$0.314\,(0.003)$} & $0.205\,(0.003)$ & $0.196\,(0.003)$ & \textcolor{red}{$0.247\,(0.005)$} & \textcolor{red}{$0.391\,(0.007)$} \\
     \bottomrule
   \end{tabular}
-  \caption{True normalizing constant ($Z$) and mean $\widehat{Z}_{\text{ANS-SMC}}$ ($\mathrm{SE}$) across dimensions $d$ and adaptation parameters $\alpha$ over $100$ simulations with $N=1{,}000$. Red values indicate the mean estimate closest to True $Z$ for each dimension $d$.}
+  \caption{Summary of true normalizing constant ($Z$) and mean estimated $\widehat{Z}_{\text{ANS-SMC}}$ with standard error ($\mathrm{SE}$) across dimensions $d$ and adaptation parameters $\alpha$ over $100$ simulations with $N=1{,}000$. Red values indicate the mean estimate closest to the true $Z$ for each dimension $d$.}
   \label{tab:ans-z-summary-by-alpha-d}
 \end{table}
 
 \section{Mini-Project 1: Local Barrier Derivation for Smoothed-Indicator Annealing Schedules}\label{sec:mini-project-1}
+In this mini-project, we investigate whether local barrier concepts from annealed sequential Monte Carlo \citep{10.1093/jrsssb/qkag082} can be adapted to construct fixed likelihood-threshold schedules for NS-SMC without running a full pilot ANS-SMC pass first. We derive the local barrier, cumulative barrier, and offline schedule along a smooth annealing coordinate, and then test the resulting barrier quantities and induced threshold schedule numerically on the $2$-dimensional spike-and-slab benchmark.
+
 \subsection{Local Barrier Derivation}
 While ANS-SMC advances across hard likelihood thresholds using empirical quantiles governed by $\alpha$, discrete indicator constraints are non-differentiable and can produce sharp jumps as particles enter high-likelihood regions. 
-To study local progression smoothly, we embed threshold levels into $\beta \in (0,1)$ via $f(\beta)$ and relax the hard indicator using a sigmoid $g_{\beta,\tau}(x)$ with fixed $\tau > 0$, following the local-barrier framework of \cite{10.1093/jrsssb/qkag082} adapted to likelihood-constrained priors.
+To model progression smoothly, we parameterize thresholds via $f(\beta)$ for $\beta \in (0,1)$ and relax the hard indicator with a sigmoid $g_{\beta,\tau}(x)$ at fixed sharpness $\tau > 0$, adapting the local-barrier framework of \cite{10.1093/jrsssb/qkag082} to likelihood-constrained priors.
 
-In nested sampling and NS-SMC, a threshold schedule is ordered as $l_0=-\infty<l_1<\cdots<l_T<l_{T+1}=\infty$, with corresponding likelihood-constrained priors $\mathbb{I}\{\mathcal{L}(x) \geq l_t\}$ given by
+In NS-SMC, a threshold schedule is ordered as $l_0=-\infty<l_1<\cdots<l_T<l_{T+1}=\infty$, with corresponding likelihood-constrained priors $\mathbb{I}\{\mathcal{L}(x) \geq l_t\}$ given by
 $$\eta_t(x) = \frac{\eta(x)\,\mathbb{I}\{\mathcal{L}(x) \geq l_t\}}{\mathcal{P}_t},
-\qquad \text{where } \mathcal{P}_t = \int \eta(x)\,\mathbb{I}\{\mathcal{L}(x) \geq l_t\}\,dx.$$
+\qquad \text{where } \mathcal{P}_t = \int \eta(x)\,\mathbb{I}\{\mathcal{L}(x) \geq l_t\}\,\mathrm{d}x.$$
 To embed threshold progression into a bounded coordinate $\beta\in(0,1)$, consider a strictly increasing map $f:(0,1)\to \mathbb{R}$, such as the logit function
 $$f(\beta)=\log\frac{\beta}{1-\beta}=\log\beta-\log(1-\beta),$$
 which serves as a smooth reparameterization of the likelihood threshold. 
-Because hard indicator constraints are discontinuous in $\beta$, we approximate the contour indicator using a smooth sigmoid function with sharpness parameter $\tau>0$:
+Because hard indicator constraints are discontinuous in $\beta$, we approximate the indicator function using a smooth sigmoid function with sharpness parameter $\tau>0$:
 \begin{equation}\label{eq:g_beta_alpha}
     g_{\beta, \tau}(x)=\frac{1}{1+\exp(\tau(f(\beta)-\mathcal{L}(x)))}. 
 \end{equation}
@@ -397,11 +404,11 @@ Unlike \cite{10.1093/jrsssb/qkag082}, where the annealing path interpolates from
 For a chosen and fixed smoothing parameter $\tau > 0$, we treat $\tau$ as a constant throughout the local-barrier derivation and differentiate only with respect to $\beta$. 
 The smoothed likelihood-constrained priors are then defined as
 \begin{equation}
-    \eta_{\beta}(x)=\frac{\eta(x)g_{\beta}(x)}{\mathcal{P}_{\beta}}, \qquad \mathcal{P}_{\beta}=\int\eta(x)g_{\beta}(x)dx,
+    \eta_{\beta}(x)=\frac{\eta(x)g_{\beta}(x)}{\mathcal{P}_{\beta}}, \qquad \mathcal{P}_{\beta}=\int\eta(x)g_{\beta}(x)\,\mathrm{d}x,
 \end{equation}
-where $g_{\beta}(x)$ is defined as in Eq.~\ref{eq:g_beta_alpha}, but with $\tau > 0$ held fixed, and $\mathcal{P}_{\beta}$ is the normalizing constant along the constrained-prior path.
+where $g_{\beta}(x)$ is defined as in Eq.~\eqref{eq:g_beta_alpha}, but with $\tau > 0$ held fixed, and $\mathcal{P}_{\beta}$ is the normalizing constant along the constrained-prior path.
 
-To measure how much the constrained prior changes from $\beta$ to $\beta'$, we consider a forward Markov step targeting $\eta_{\beta'}$ with its standard reversal as in \cite{10.1093/jrsssb/qkag082}, giving the incremental weight
+To measure how much the constrained prior changes from $\beta$ to $\beta'$, we follow the local incremental-weight formulation of \cite{10.1093/jrsssb/qkag082}, giving the incremental weight
 \begin{equation}\label{eq:G}
     G_{\beta, \beta'}(x, x')=\frac{\eta_{\beta'}(x)}{\eta_{\beta}(x)}=\frac{g_{\beta'}(x)}{\mathcal{P}_{\beta'}}\frac{\mathcal{P}_{\beta}}{g_{\beta}(x)}=\exp\left(\log g_{\beta'}(x)-\log g_{\beta}(x)+\log \mathcal{P}_\beta-\log \mathcal{P}_{\beta'}\right).
 \end{equation}
@@ -412,7 +419,7 @@ Expanding this for small changes $\beta' \to \beta$, the local barrier $\lambda(
 \end{equation}
 
 \begin{proof}
-From Eq.~\ref{eq:G}, we have 
+From Eq.~\eqref{eq:G}, we have 
 \begin{equation}
     \log G_{\beta, \beta'}(x, x')=\log g_{\beta'}(x)-\log g_{\beta}(x)+\log \mathcal{P}_\beta-\log \mathcal{P}_{\beta'}.
 \end{equation}
@@ -431,13 +438,13 @@ Consequently,
 This implies
 \begin{equation}
     \begin{aligned}
-        \dot{\mathcal{P}_\beta}=\frac{d}{d\beta}\int\eta(x)g_{\beta}(x)dx=\int\eta(x)\frac{\partial}{\partial\beta}g_{\beta}(x)dx=-\tau f'(\beta)\int \eta(x)g_{\beta}(x)(1-g_{\beta}(x))dx. 
+        \dot{\mathcal{P}_\beta}=\frac{d}{d\beta}\int\eta(x)g_{\beta}(x)\,\mathrm{d}x=\int\eta(x)\frac{\partial}{\partial\beta}g_{\beta}(x)\,\mathrm{d}x=-\tau f'(\beta)\int \eta(x)g_{\beta}(x)(1-g_{\beta}(x))\,\mathrm{d}x. 
     \end{aligned}
 \end{equation}
 Then $\dot{A}(\beta)$ can be derived as
 \begin{equation}
     \begin{aligned}
-        \dot{A}(\beta)=\frac{d}{d\beta}\log \mathcal{P}_{\beta}=\frac{\dot{ \mathcal{P}}_{\beta}}{\mathcal{P}_{\beta}}=-\tau f'(\beta)\int\frac{\eta(x)g_{\beta}(x)}{\mathcal{P}_{\beta}}(1-g_\beta(x))dx=-\tau f'(\beta)\mathbb{E}_{\eta_\beta}[1-g_\beta(X)].
+        \dot{A}(\beta)=\frac{d}{d\beta}\log \mathcal{P}_{\beta}=\frac{\dot{ \mathcal{P}}_{\beta}}{\mathcal{P}_{\beta}}=-\tau f'(\beta)\int\frac{\eta(x)g_{\beta}(x)}{\mathcal{P}_{\beta}}(1-g_\beta(x))\,\mathrm{d}x=-\tau f'(\beta)\mathbb{E}_{\eta_\beta}[1-g_\beta(X)].
     \end{aligned}
 \end{equation}
 Furthermore, 
@@ -481,7 +488,7 @@ Using $u_t = t/T$ for $t \in \{0, 1, \dots, T\}$, the offline schedule $\beta^*_
 \begin{equation}\label{eq:offline_sche}
     \beta^*_t = \Lambda^{-1}\!\left(\Lambda(1)\cdot \frac{t}{T}\right).
 \end{equation}
-In general, $\Lambda(\beta)$ does not have a closed-form inverse $\Lambda^{-1}$, so we compute $\Lambda(\beta)$ numerically on a fine grid of $\beta$ values via the trapezoidal rule and invert the resulting cumulative curve numerically, enforcing monotonicity across flat or low-barrier segments so the inversion remains well-behaved.
+Because $\Lambda(\beta)$ does not have a closed-form inverse $\Lambda^{-1}$, we evaluate it numerically on a fine $\beta$ grid via the trapezoidal rule and invert the cumulative curve numerically, enforcing monotonicity across flat or low-barrier segments for numerical testing next.
 
 Similar to the regularity and sampling conditions in \cite{10.1093/jrsssb/qkag082}, the above derivation relies on:
 \begin{itemize}
@@ -490,8 +497,8 @@ Similar to the regularity and sampling conditions in \cite{10.1093/jrsssb/qkag08
     \item Local weight/sampling regularity: Near $\beta' = \beta$, the incremental weight ratio $G_{\beta,\beta'}$ and sampling weights behave regularly enough that $\delta(\beta)$ captures the local curvature of the R\'{e}nyi-2 divergence.
 \end{itemize}
 
-\subsection{Experiment on the Spike-and-Slab Experiment with $d=2$}
-In this experiment, we discretize $\beta \in (0, 1)$ for $d = 2$, compute the local and cumulative barriers ($\lambda(\beta)$, $\Lambda(\beta)$, and $\Lambda(1)$), and construct the offline schedule $\beta_t^*$ (defined in Eq.~(\ref{eq:offline_sche})). Next, we map $\beta_t^*$ to $f(\beta_t^*)$ to obtain thresholds for estimating $Z$, while inspecting the accompanying diagnostics. Specifically, we choose $\tau = 0.515$ after testing several candidate values so that $f(\beta_t^*)$ transitions smoothly without severe abrupt jumps.
+\subsection{Spike-and-Slab Experiment ($d = 2$)}
+In this experiment, we discretize $\beta \in (0, 1)$ for $d = 2$, compute the local and cumulative barriers ($\lambda(\beta)$, $\Lambda(\beta)$, and $\Lambda(1)$), and construct the offline schedule $\beta_t^*$ (defined in Eq.~\eqref{eq:offline_sche}). Next, we map $\beta_t^*$ to $f(\beta_t^*)$ to obtain thresholds for estimating $Z$, while inspecting the accompanying diagnostics. Specifically, we choose $\tau = 0.515$ after testing several candidate values so that $f(\beta_t^*)$ transitions smoothly without severe abrupt jumps.
 
 As shown in Figures~\ref{fig:panel-lambda-beta} and~\ref{fig:panel-Lambda-beta}, $\lambda(\beta)$ and $\Lambda(\beta)$ remain small across most of $(0, 1)$ and rise sharply as $\beta \to 1$. Consequently, $\beta_t^*$ is pushed quickly toward $1$ in the early steps, while $f(\beta_t^*)$ increases steadily across the schedule (Figure~\ref{fig:panel-beta-star-f}). Figure~\ref{fig:panel-radius-vs-g} further illustrates how these thresholds act along $r = \|\mathbf{x}\|_2 \in [0, 1]$ at $t \in \{0, 50, 100, 150, 200\}$, evaluated along the first coordinate ray $\mathbf{e}_1 = (1, 0, \dots, 0)^\top \in \mathbb{R}^d$ (which is representative of any unit direction due to the radial symmetry of the prior and spike-and-slab likelihood):
 \begin{equation}
@@ -560,19 +567,19 @@ In practice, this offers a structured way to generate fixed candidate thresholds
   \label{fig:barrier-2x3}
 \end{figure}
 
-\subsection{Discussion}
-In practical ANS-SMC runs---which rely on hard thresholds, online empirical quantiles, and a finite number of MCMC steps---these regularity conditions hold only approximately. Consequently, the smoothed $\beta$-path serves as an analytical lens rather than an exact identity for discrete ANS-SMC. For NS-SMC, however, mapping the schedule $\beta^*_{0:T}$ through $f(\cdot)$ offers an alternative way to construct fixed likelihood thresholds ahead of time, rather than running ANS-SMC first to obtain thresholds and passing them into NS-SMC. This precomputation can reduce computational cost, though its practical effectiveness warrants further study.
+\subsection{Conclusion and Discussion}
+In practical ANS-SMC runs, which rely on hard thresholds, online empirical quantiles, and a finite number of MCMC steps, these regularity conditions hold only approximately. Consequently, the smoothed $\beta$-path serves as an analytical lens rather than an exact identity for discrete ANS-SMC. For NS-SMC, however, mapping the schedule $\beta^*_{0:T}$ through $f(\cdot)$ offers an alternative way to construct fixed likelihood thresholds ahead of time, rather than running ANS-SMC first to obtain thresholds and passing them into NS-SMC. This precomputation can reduce computational cost, though its practical effectiveness warrants further study.
 
-Building on ideas from \cite{10.1093/jrsssb/qkag082}, future work should examine the estimator's statistical properties and variance behavior more closely---including how accuracy and variance scale with schedule density, and smoothing parameter $\tau$. It would also be valuable to explore iterative or round-based refinement of the barrier and threshold schedule, and test how fixed barrier-derived thresholds behave on irregular or multi-modal targets with respect to particle diversity.
+Building on ideas from \cite{10.1093/jrsssb/qkag082}, future work should examine the estimator's statistical properties and variance behavior more closely, including how accuracy and variance scale with schedule density, and smoothing parameter $\tau$. It would also be valuable to explore round-based refinement of the barrier and threshold schedule. Additionally, we should test how fixed barrier-derived thresholds affect particle diversity on irregular or multi-modal targets.
 
 % Interpretation
 % Increase alpha to get a denser schedule for l_t 
 \section{Mini-project 2: Investigating the Failure of ATA-SMC in the Spike-and-Slab Experiment}\label{sec:mini-project-2} 
-As noted in Section~\ref{sec:init-analysis} and the limitations in Section~\ref{sec:limitations}, ATA-SMC struggles on the spike-and-slab target due to the first-order phase transition between the slab and the narrow spike alongside step sizes of $\{0.1, 0.025\}$ that exceed $\sigma_{\text{spike}} = 0.01$. Because the proposed step size is large, moves are more likely to jump outside the spike, and this still happens even when we increase $\mathrm{ESS}/N$.
-To test whether ATA-SMC's poor performance stems from the original step sizes, we examine higher $\mathrm{ESS}/N$ targets, smaller and schedule-adaptive step sizes, and an exact rejection-sampling move step, then tracking the resulting normalizing-constant estimates.
-\subsection{$\mathrm{ESS}/N$ and Random-Walk Proposal Adjustments in ATA-SMC}
+As noted in Section~\ref{sec:init-analysis} and the limitations in Section~\ref{sec:limitations}, ATA-SMC struggles on the spike-and-slab target due to the first-order phase transition between the slab and the narrow spike alongside step sizes of $\{0.1, 0.025\}$ that exceed $\sigma_{\text{spike}} = 0.01$. Because the proposed step size is large, moves are more likely to jump outside the spike, and this still happens even when we increase $\mathrm{ESS}_\mathrm{target}$.
+To test whether ATA-SMC's poor performance stems from the original step sizes, we examine higher $\mathrm{ESS}_\mathrm{target}$, smaller and schedule-adaptive step sizes, and an exact rejection-sampling move step, then tracking the resulting normalizing-constant estimates.
+\subsection{Target ESS and Random-Walk Proposal Adjustments in ATA-SMC}
 
-\paragraph{Increasing the target $\mathrm{ESS}/N$ ratio}
+\paragraph{Increasing $\mathrm{ESS}_\mathrm{target}$}
 We raise the target ESS threshold (closer to $N$) to force smaller temperature increments $\Delta\delta_t = \delta_{t+1} - \delta_t$ and check whether slower annealing improves spike entry and $\widehat{Z}$ accuracy, or simply slows progression without overcoming the phase transition (Table~\ref{tab:ata-z-summary-by-d2}).
 
 For a current particle $\mathbf{x}_i = (x_{i,1}, \dots, x_{i,d})^\top \in \mathbb{R}^d$ and base scale $\sigma_0 = 0.1$, the MCMC mutation kernel uses a symmetric, single-coordinate two-scale Gaussian random-walk proposal. Specifically, a coordinate index $j \in \{1, \dots, d\}$ is chosen uniformly at random (with probability $1/d$) and perturbed along the $j$-th standard basis vector $\mathbf{e}_j$, giving the proposal density
@@ -582,10 +589,10 @@ For a current particle $\mathbf{x}_i = (x_{i,1}, \dots, x_{i,d})^\top \in \mathb
 Equivalently, $\mathbf{x}^* = \mathbf{x}_i + \sigma \varepsilon\,\mathbf{e}_j$, where $j \sim \mathrm{Uniform}\{1, \dots, d\}$, $\varepsilon \sim \mathcal{N}(0, 1)$, and $\sigma \in \{\sigma_0, \sigma_0/4\}$ with equal probability $1/2$. Because $q(\mathbf{x}^* \mid \mathbf{x}_i) = q(\mathbf{x}_i \mid \mathbf{x}^*)$, the proposal ratio cancels in the Metropolis--Hastings acceptance probability.
 
 \paragraph{Smaller proposed step size}
-The setup remains the same as in Eq.~\eqref{eq:ata-mutation}, except we use $\sigma \in \{\sigma_0, \sigma_0/10\}=\{0.1, 0.01\}$ based on the reasoning that the step sizes in \cite{10.1093/jrsssb/qkaf015} are too large and cause proposals to miss the narrow spike region. However, the evidence estimate is still not satisfactory, which motivates adapting the step size across iterations so that proposals inside the spike are more likely to stay within it.
+The setup remains the same as in Eq.~\eqref{eq:ata-mutation}, except we use $\sigma \in \{\sigma_0, \sigma_0/10\}=\{0.1, 0.01\}$ based on the reasoning that the step sizes in \cite{10.1093/jrsssb/qkaf015} are too large and cause proposals to miss the narrow spike region. However, the evidence estimate is still not satisfactory, which motivates adapting the step size across iterations so proposals are more likely to land within the spike.
 
 \paragraph{Adaptive step size based on the schedule}
-In the adaptive random-walk mutation step when moving to temperature $\delta_{t+1}$, a candidate state $\mathbf{x}^* = (x^*_1, \dots, x^*_d)^\top \in \mathbb{R}^d$ is proposed from the current particle $\mathbf{x}_i = (x_{i,1}, \dots, x_{i,d})^\top \in \mathbb{R}^d$ by choosing a coordinate $j \in \{1, \dots, d\}$ uniformly at random (with probability $1/d$) and perturbing along $\mathbf{e}_j$:
+Inspired by Eq.~\eqref{eq:ata-mutation}, in the adaptive random-walk mutation step when moving to temperature $\delta_{t+1}$, a candidate state $\mathbf{x}^* = (x^*_1, \dots, x^*_d)^\top \in \mathbb{R}^d$ is proposed from the current particle $\mathbf{x}_i = (x_{i,1}, \dots, x_{i,d})^\top \in \mathbb{R}^d$ by choosing a coordinate $j \in \{1, \dots, d\}$ uniformly at random (with probability $1/d$) and perturbing along $\mathbf{e}_j$:
 \begin{equation}
     q_t(\mathbf{x}^* \mid \mathbf{x}_i) = \frac{1}{d} \sum_{j=1}^{d} \left[ \frac{1}{2}\,\mathcal{N}\!\left(x^*_j;\, x_{i,j},\, \left(\sigma_t^{(1)}\right)^2\right) + \frac{1}{2}\,\mathcal{N}\!\left(x^*_j;\, x_{i,j},\, \left(\sigma_t^{(2)}\right)^2\right) \right] \prod_{m \neq j} \mathbb{I}\{x^*_m = x_{i,m}\}.
 \end{equation}
@@ -603,30 +610,30 @@ Overall, using the schedule-adaptive step size yields closer estimates of $Z$ ac
   \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{llccccc}
     \toprule
-    Metric & $\mathrm{ESS}/N$ & $d=2$ & $d=4$ & $d=6$ & $d=8$ & $d=10$ \\
+    Metric & $\mathrm{ESS}_\mathrm{target}$ & $d=2$ & $d=4$ & $d=6$ & $d=8$ & $d=10$ \\
     \midrule
     True $Z$ & --- & $0.318$ & $0.203$ & $0.194$ & $0.246$ & $0.392$ \\
     \midrule
     \multirow{2}{*}{$\widehat{Z}_{\mathrm{ATA-SMC}}^{(1)}\,(\mathrm{SE})$}
-      & $0.990$ & $0.320\,(0.003)$ & $0.205\,(0.008)$ & $0.110\,(0.021)$ & $0.041\,(0.012)$ & $0.063\,(0.024)$ \\
-      & $0.999$ & $0.320\,(0.002)$ & $0.188\,(0.005)$ & $0.141\,(0.017)$ & $0.091\,(0.059)$ & $0.041\,(0.002)$ \\
+      & $0.990N$ & $0.320\,(0.003)$ & $0.205\,(0.008)$ & $0.110\,(0.021)$ & $0.041\,(0.012)$ & $0.063\,(0.024)$ \\
+      & $0.999N$ & $0.320\,(0.002)$ & $0.188\,(0.005)$ & $0.141\,(0.017)$ & $0.091\,(0.059)$ & $0.041\,(0.002)$ \\
     \midrule
     \multirow{2}{*}{$\widehat{Z}_{\mathrm{ATA-SMC}}^{(2)}\,(\mathrm{SE})$}
-      & $0.990$ & \textcolor{red}{$0.318\,(0.003)$} & $0.196\,(0.009)$ & $0.152\,(0.057)$ & \textcolor{red}{$0.230\,(0.161)$} & $0.084\,(0.045)$ \\
-      & $0.999$ & $0.319\,(0.002)$ & $0.195\,(0.007)$ & $0.157\,(0.036)$ & $0.029\,(0.002)$ & $0.042\,(0.003)$ \\
+      & $0.990N$ & \textcolor{red}{$0.318\,(0.003)$} & $0.196\,(0.009)$ & $0.152\,(0.057)$ & \textcolor{red}{$0.230\,(0.161)$} & $0.084\,(0.045)$ \\
+      & $0.999N$ & $0.319\,(0.002)$ & $0.195\,(0.007)$ & $0.157\,(0.036)$ & $0.029\,(0.002)$ & $0.042\,(0.003)$ \\
     \midrule
-    $\widehat{Z}_{\mathrm{ATA-SMC}}^{(3)}\,(\mathrm{SE})$ & $0.999$ & $0.319\,(0.001)$ & \textcolor{red}{$0.202\,(0.002)$} & \textcolor{red}{$0.191\,(0.010)$} & $0.162\,(0.031)$ & \textcolor{red}{$0.132\,(0.074)$} \\
+    $\widehat{Z}_{\mathrm{ATA-SMC}}^{(3)}\,(\mathrm{SE})$ & $0.999N$ & $0.319\,(0.001)$ & \textcolor{red}{$0.202\,(0.002)$} & \textcolor{red}{$0.191\,(0.010)$} & $0.162\,(0.031)$ & \textcolor{red}{$0.132\,(0.074)$} \\
     \bottomrule
   \end{tabular}
-  \caption{Summary of true normalizing constant ($Z$) and mean estimated $\widehat{Z}_{\text{ATA-SMC}}$ with standard error ($\mathrm{SE}$) in parentheses across dimensions $d$ for $\mathrm{ESS}/N \in \{0.990, 0.999\}$ over $100$ simulations with $N = 1{,}000$, where $\widehat{Z}^{(1)}$ uses the baseline two-scale proposal ($\sigma \in \{0.1, 0.025\}$), $\widehat{Z}^{(2)}$ uses the reduced step-size proposal ($\sigma \in \{0.1, 0.01\}$), and $\widehat{Z}^{(3)}$ uses the schedule-adaptive step size $\sigma_t^{(2)}$. Red values indicate the mean estimate closest to True $Z$ for each dimension $d$.}
+  \caption{Summary of true normalizing constant ($Z$) and mean estimated $\widehat{Z}_{\text{ATA-SMC}}$ with standard error ($\mathrm{SE}$) across dimensions $d$ for $\mathrm{ESS}_\mathrm{target} \in \{0.990N, 0.999N\}$ over $100$ simulations with $N = 1{,}000$, where $\widehat{Z}^{(1)}$ uses the baseline two-scale proposal ($\sigma \in \{0.1, 0.025\}$), $\widehat{Z}^{(2)}$ uses the reduced step-size proposal ($\sigma \in \{0.1, 0.01\}$), and $\widehat{Z}^{(3)}$ uses the schedule-adaptive step size $\sigma_t^{(2)}$. Red values indicate the mean estimate closest to the true $Z$ for each dimension $d$.}
   \label{tab:ata-z-summary-by-d2}
 \end{table}
 
 \subsection{Exact Rejection Sampling in the ATA-SMC Move Step} 
-Rather than relying on local random-walk MCMC proposals, we test an exact rejection-sampling move step targeting $\pi_{t}(\mathbf{x}) \propto \eta(\mathbf{x})\mathcal{L}(\mathbf{x})^{\delta_{t}}$ using proposals concentrated around zero with a fixed envelope bound for each $\delta_t$, and track acceptance rates as dimension and $\delta_{t}$ increase (Table~\ref{tab:ata-exact-rs-by-d}).
+Rather than relying on random-walk MCMC proposals, we test an exact rejection-sampling move step targeting $\pi_{t}(\mathbf{x}) \propto \eta(\mathbf{x})\mathcal{L}(\mathbf{x})^{\delta_{t}}$ using proposals concentrated around zero with a fixed envelope bound for each $\delta_t$, and track acceptance rates as dimension and $\delta_{t}$ increase (as shown in Table~\ref{tab:ata-exact-rs-by-d}).
 Because the sampler frequently hit the proposal cap of $10^9$ proposals, we used smaller particle counts and switched between zero-centered proposals: a uniform ball proposal for $d=2$ and an equally weighted two-component zero-mean Gaussian mixture with standard deviations $0.01$ and $0.15$ for higher dimensions, while also adjusting the envelope margin across dimensions. 
 As a result, acceptance rates vary across $d$ as the proposal shape, envelope slack, and target concentration at $\delta_t$ change.
-Compared with Table~\ref{tab:ata-z-summary-by-d2}, exact rejection sampling yields estimates close to the true $Z$ across all tested dimensions despite very low acceptance rates.
+Compared with Table~\ref{tab:ata-z-summary-by-d2}, exact rejection sampling yields estimates close to the true $Z$ across all tested dimensions despite havingvery low acceptance rates.
 
 \begin{table}[H]
   \centering
@@ -646,12 +653,12 @@ Compared with Table~\ref{tab:ata-z-summary-by-d2}, exact rejection sampling yiel
 \end{table}
 
 \subsection{Conclusion and Discussion}
-Overall, these experiments show that while proposal step sizes relative to the narrow spike strongly affect ATA-SMC's behavior on the spike-and-slab target, simply tuning the step size or raising the target $\mathrm{ESS}/N$ does not fully resolve its degradation as dimension increases. 
+Overall, these experiments show that while proposal step sizes relative to the narrow spike strongly affect ATA-SMC's behavior on the spike-and-slab target, simply tuning the step size or raising the $\mathrm{ESS}_\mathrm{target}$ does not fully resolve its degradation as dimension increases. 
 Adapting the smaller proposal scale along the annealing schedule improves estimates over fixed step sizes in several settings, yet performance still degrades as dimension grows. 
 Exact rejection sampling yields estimates close to the true normalizing constant across the tested dimensions; however, the acceptance rates are severely low. 
 This indicates that ATA-SMC's struggle on the spike-and-slab problem reflects both sampling limitations and the underlying difficulty of annealing across a sharp phase transition in higher dimensions.
 
-Regarding the schedule-adaptive step-size proposal, the adaptation is driven by the annealing schedule rather than the chain history as discussed in \cite{andrieu2008tutorial}. 
+Beyond these empirical findings, the schedule-adaptive step-size proposal raises a subtle theoretical point: its adaptation is driven by the annealing schedule rather than the chain history, as discussed in \cite{andrieu2008tutorial}.
 Within any step $t$ for a fixed $\delta_t$ and symmetric proposal, the Metropolis-Hastings kernel remains $\pi_t$-invariant \citep{guan2007smallworld}; however, this does not guarantee $\pi$-reversibility with respect to the target posterior $\pi$ in general. 
 From the perspective of \cite{andrieu2008tutorial}, formal convergence results for adaptive MCMC rely on diminishing adaptation and containment conditions so that the chain is not driven into poorly mixing regimes or non-vanishing shifts. 
 Here, $\sigma_t^{(2)}$ smoothly anneals from $0.025$ to $0.01$ along $\delta_t \in [0, 1]$ rather than wandering arbitrarily, which helps avoid extreme scales, though we do not formally verify containment or diminishing-adaptation bounds in the standard stochastic-approximation sense, and high-dimensional spike mixing remains challenging.
@@ -660,12 +667,12 @@ Here, $\sigma_t^{(2)}$ smoothly anneals from $0.025$ to $0.01$ along $\delta_t \
 I used generative AI model (Gemini) to improve my understanding of mathematical concepts, assist with code development, and check the grammar of my original writing. I reviewed all of the outputs and take full responsibility for the content in this report.
 
 \appendix
-\section{Exact Normalizing Constants Calculation in Lower Dimensions}\label{sec:exact_Z_low_d}
-For even dimension $d = 2m$, the spike-and-slab likelihood is $\mathcal{L}(\mathbf{x}) = a_1\phi_{\sigma_1}(\mathbf{x}) + a_2\phi_{\sigma_2}(\mathbf{x})$ (with $(a_1, a_2) = (0.1, 0.9)$), and the uniform prior on the unit ball is
+\section{Exact Normalizing Constants in Lower Dimensions}\label{sec:exact_Z_low_d}
+For even dimension $d = 2m$, the spike-and-slab likelihood is $\mathcal{L}(\mathbf{x}) = a_1\phi_{\sigma_1}(\mathbf{x}) + a_2\phi_{\sigma_2}(\mathbf{x})$, where $\phi_{\sigma_k}(\mathbf{x})$ is the probability density function of $\mathcal{N}(\mathbf{0}, \sigma_k^2 \mathbf{I}_d)$ with $\sum_{k=1}^2 a_k = 1$, and the uniform prior on the unit ball is
 \begin{equation}
     \eta(\mathbf{x}) = \frac{1}{V_d}\mathbb{I}\{\|\mathbf{x}\|_2 \le 1\}, \qquad V_d = \frac{\pi^{d/2}}{\Gamma(d/2 + 1)} = \frac{\pi^m}{m!}.
 \end{equation}
-Since $\mathcal{L}(\mathbf{x})$ is a two-component Gaussian mixture centered at $\mathbf{0}$ with component distributions $\mathcal{N}(\mathbf{0}, \sigma_k^2 \mathbf{I}_d)$, the normalizing constant decomposes as $Z = \int_{\mathbb{R}^d} \mathcal{L}(\mathbf{x})\eta(\mathbf{x})\,d\mathbf{x} = \sum_{k=1}^2 a_k Z_k$, where for $\mathbf{X}_k \sim \mathcal{N}(\mathbf{0}, \sigma_k^2 \mathbf{I}_d)$ we have $\|\mathbf{X}_k\|_2^2 / \sigma_k^2 \sim \chi^2_d$ and thus
+By linearity, the normalizing constant decomposes as $Z = \int_{\mathbb{R}^d} \mathcal{L}(\mathbf{x})\eta(\mathbf{x})\,d\mathbf{x} = \sum_{k=1}^2 a_k Z_k$. For $\mathbf{X}_k \sim \mathcal{N}(\mathbf{0}, \sigma_k^2 \mathbf{I}_d)$, we have $\|\mathbf{X}_k\|_2^2 / \sigma_k^2 \sim \chi^2_d$, and thus
 \begin{equation}
     Z_k = \frac{1}{V_d}\int_{\|\mathbf{x}\|_2 \le 1} \phi_{\sigma_k}(\mathbf{x})\,d\mathbf{x}
     = \frac{1}{V_d}\,\mathbb{P}\!\left(\frac{\|\mathbf{X}_k\|_2^2}{\sigma_k^2} \le \frac{1}{\sigma_k^2}\right)
