@@ -1,19 +1,6 @@
-# LaTeX build artifacts
-*.aux
-*.bbl
-*.blg
-*.fdb_latexmk
-*.fls
-*.log
-*.out
-*.synctex.gz
-*.toc
-*.lof
-*.lot
-*.nav
-*.snm
-*.vrb
-*.bib
-*.bst
-*.sty
-*.tex
+*
+
+!*/
+
+!*.pdf
+!.gitignore
